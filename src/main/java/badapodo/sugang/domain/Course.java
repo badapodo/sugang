@@ -1,5 +1,6 @@
 package badapodo.sugang.domain;
 
+import badapodo.sugang.exception.CapacityExcessException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,7 +24,7 @@ public class Course extends BaseEntity{
 
     public void enroll() {
         if (currentCount >= capacity) {
-            throw new IllegalArgumentException("정원이 초과되었습니다.");
+            throw new CapacityExcessException();
         }
         this.currentCount++;
     }
