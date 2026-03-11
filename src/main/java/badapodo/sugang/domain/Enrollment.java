@@ -1,5 +1,6 @@
 package badapodo.sugang.domain;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,8 +24,11 @@ public class Enrollment extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
+    @Column(nullable = false)
     private Long studentId;         // 학생 ID
+
+    @Column(nullable = false)
     private Long courseId;          // 강의 ID
     
     public static Enrollment create(Long studentId, Long courseId) {

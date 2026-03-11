@@ -1,6 +1,7 @@
 package badapodo.sugang.domain;
 
 import badapodo.sugang.exception.CapacityExcessException;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,9 +21,13 @@ public class Course extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
     private String title; // 강의명
+
+    @Column(nullable = false)
     private Integer capacity; // 전체 정원
 
+    @Column(nullable = false)
     private Integer currentCount; // 현재 신청 인원 (0부터 시작)
 
     @Version
