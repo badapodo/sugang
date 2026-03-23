@@ -11,6 +11,8 @@ import badapodo.sugang.repository.PrerequisiteRepository;
 import badapodo.sugang.repository.StudentRepository;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.time.LocalTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,10 +28,12 @@ public class EnrollmentService {
     private final PrerequisiteRepository prerequisiteRepository;
     private final CompletedCourseRepository completedCourseRepository;
     private final StudentRepository studentRepository;
+    private final badapodo.sugang.repository.CourseTimeRepository courseTimeRepository;
 
     @Transactional
     public void enroll(Long studentId, Long courseId) {
         validatePrerequisite(studentId, courseId);
+        validateTimeConflict(studentId, courseId);
 
         Course course = courseRepository.findByIdWithPessimisticLock(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
@@ -60,4 +64,36 @@ public class EnrollmentService {
         }
     }
 
+    private void validateTimeConflict(Long studentId, Long courseId) {
+        List<badapodo.sugang.domain.CourseTime> newCourseTimes = courseTimeRepository.findByCourseId(courseId);
+        if (newCourseTimes.isEmpty()) {
+            return;
+        }
+
+        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
+        if (enrollments.isEmpty()) {
+            return;
+        }
+
+        List<Long> enrolledCourseIds = enrollments.stream()
+                .map(Enrollment::getCourseId)
+                .collect(Collectors.toList());
+
+        List<badapodo.sugang.domain.CourseTime> existingCourseTimes = courseTimeRepository.findByCourseIdIn(enrolledCourseIds);
+
+        for (badapodo.sugang.domain.CourseTime newTime : newCourseTimes) {
+            for (badapodo.sugang.domain.CourseTime existingTime : existingCourseTimes) {
+                if (newTime.getDayOfWeek() == existingTime.getDayOfWeek()) {
+                    if (isTimeOverlapping(newTime.getStartTime(), newTime.getEndTime(),
+                            existingTime.getStartTime(), existingTime.getEndTime())) {
+                        throw new badapodo.sugang.exception.TimeConflictException();
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isTimeOverlapping(LocalTime start1, LocalTime end1, LocalTime start2, LocalTime end2) {
+        return start1.isBefore(end2) && start2.isBefore(end1);
+    }
 }

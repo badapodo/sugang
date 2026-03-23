@@ -12,6 +12,7 @@ import badapodo.sugang.domain.Department;
 import badapodo.sugang.domain.Student;
 import badapodo.sugang.repository.CompletedCourseRepository;
 import badapodo.sugang.repository.CourseRepository;
+import badapodo.sugang.repository.CourseTimeRepository;
 import badapodo.sugang.repository.DepartmentRepository;
 import badapodo.sugang.repository.EnrollmentRepository;
 import badapodo.sugang.repository.PrerequisiteRepository;
@@ -54,9 +55,13 @@ class EnrollmentServiceTest {
     @Autowired
     private MemberRepository memberRepository;
 
+    @Autowired
+    private CourseTimeRepository courseTimeRepository;
+
     @AfterEach
     void tearDown() {
         enrollmentRepository.deleteAllInBatch();
+        courseTimeRepository.deleteAllInBatch();
         prerequisiteRepository.deleteAllInBatch();
         courseRepository.deleteAllInBatch();
     }
@@ -263,5 +268,34 @@ class EnrollmentServiceTest {
         Course updatedCourse = courseRepository.findById(courseId).orElseThrow();
         assertThat(updatedCourse.getCurrentCount()).isEqualTo(capacity);
         assertThat(enrollmentRepository.findAll()).hasSize(capacity);
+    }
+
+    @Test
+    @DisplayName("수강하려는 강의의 시간이 기존 수강 내역과 겹치면 수강 신청이 실패한다.")
+    void enrollFailByTimeConflict() {
+        // given
+        Department department = departmentRepository.save(new Department("test_dept"));
+        badapodo.sugang.domain.Member member = memberRepository.save(
+                badapodo.sugang.domain.Member.builder()
+                        .email("time_conflict@test.com").password("pass").name("tester")
+                        .role(badapodo.sugang.domain.Role.ROLE_USER).build());
+        Student student = studentRepository.save(Student.create(member, department));
+
+        Course course1 = courseRepository.save(Course.builder().title("course1").capacity(10).build());
+        Course course2 = courseRepository.save(Course.builder().title("course2").capacity(10).build());
+
+        badapodo.sugang.domain.CourseTime time1 = badapodo.sugang.domain.CourseTime.create(course1, java.time.DayOfWeek.MONDAY, java.time.LocalTime.of(9, 0), java.time.LocalTime.of(10, 30), null);
+
+        // Overlapping time on the same day
+        badapodo.sugang.domain.CourseTime time2 = badapodo.sugang.domain.CourseTime.create(course2, java.time.DayOfWeek.MONDAY, java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 30), null);
+
+        courseTimeRepository.saveAll(java.util.List.of(time1, time2));
+
+        // First enrollment should succeed
+        enrollmentService.enroll(student.getId(), course1.getId());
+
+        // when & then
+        assertThatThrownBy(() -> enrollmentService.enroll(student.getId(), course2.getId()))
+                .isInstanceOf(badapodo.sugang.exception.TimeConflictException.class);
     }
 }
