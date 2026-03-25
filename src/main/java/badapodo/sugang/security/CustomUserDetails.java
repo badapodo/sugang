@@ -1,6 +1,6 @@
 package badapodo.sugang.security;
 
-import badapodo.sugang.domain.Member;
+import badapodo.sugang.domain.Role;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -12,30 +12,30 @@ import java.util.List;
 @Getter
 public class CustomUserDetails implements UserDetails {
 
-    private final Member member;
+    private final Long memberId;
+    private final String email;
+    private final Collection<? extends GrantedAuthority> authorities;
 
-    public CustomUserDetails(Member member) {
-        this.member = member;
+    // JWT에서 추출한 기본 정보만으로 객체를 생성하도록 변경
+    public CustomUserDetails(Long memberId, String email, Collection<? extends GrantedAuthority> authorities) {
+        this.memberId = memberId;
+        this.email = email;
+        this.authorities = authorities;
     }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(member.getRole().name()));
+        return authorities;
     }
 
     @Override
     public String getPassword() {
-        return member.getPassword();
+        return null;
     }
 
     @Override
     public String getUsername() {
-        // Using email as username
-        return member.getEmail();
-    }
-
-    public Long getMemberId() {
-        return member.getId();
+        return email;
     }
 
     @Override

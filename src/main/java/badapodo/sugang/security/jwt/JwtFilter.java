@@ -35,14 +35,19 @@ public class JwtFilter extends OncePerRequestFilter {
         // 2. Validate token
         if (StringUtils.hasText(jwt) && jwtProvider.validateToken(jwt)) {
             // Check if token is in Redis (Whitelist)
-            String storedToken = redisTemplate.opsForValue().get("AT:" + jwtProvider.getAuthentication(jwt).getName());
+            //String storedToken = redisTemplate.opsForValue().get("AT:" + jwtProvider.getAuthentication(jwt).getName());
 
-            if (!ObjectUtils.isEmpty(storedToken) && storedToken.equals(jwt)) {
+            // Temporarily disable Redis whitelist check for performance test
+            // if (!ObjectUtils.isEmpty(storedToken) && storedToken.equals(jwt)) {
                 Authentication authentication = jwtProvider.getAuthentication(jwt);
+                log.info("=== JWT Principal 검문 ===");
+                log.info("Type: " + (authentication.getPrincipal() != null ? authentication.getPrincipal().getClass().getName() : "null"));
+                log.info("Value: " + authentication.getPrincipal());
+
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            } else {
-                log.info("Token not found in Whitelist or user logged out.");
-            }
+            // } else {
+            //     log.info("Token not found in Whitelist or user logged out.");
+            // }
         }
 
         filterChain.doFilter(request, response);

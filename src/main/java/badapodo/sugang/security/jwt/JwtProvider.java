@@ -1,5 +1,6 @@
 package badapodo.sugang.security.jwt;
 
+import badapodo.sugang.security.CustomUserDetails;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -12,8 +13,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -78,22 +77,37 @@ public class JwtProvider {
     }
 
     public Authentication getAuthentication(String accessToken) {
-        // Extract claims
+        // 1. Claims 추출
         Claims claims = parseClaims(accessToken);
 
         if (claims.get(AUTHORITIES_KEY) == null) {
-            throw new RuntimeException("Token without authorization information.");
+            throw new RuntimeException("권한 정보가 없는 토큰입니다.");
         }
 
-        // Get Authorities
+        // 2. Authorities(권한) 추출 (Collection 형태)
         Collection<? extends GrantedAuthority> authorities = Arrays
                 .stream(claims.get(AUTHORITIES_KEY).toString().split(","))
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toList());
 
-        // Create UserDetails object to build Authentication return
-        UserDetails principal = new User(claims.getSubject(), "", authorities);
+        // 3. MemberId 추출 (안전한 캐스팅)
+        Number memberIdNumber = (Number) claims.get("memberId");
+        if (memberIdNumber == null) {
+            throw new RuntimeException("memberId 정보가 없는 토큰입니다.");
+        }
+        Long memberId = memberIdNumber.longValue();
 
+        // 4. Email 추출
+        String email = claims.getSubject();
+
+        // 5. CustomUserDetails 객체 생성 (이제 에러 없이 잘 들어갑니다)
+        CustomUserDetails principal = new CustomUserDetails(
+                memberId,
+                email,
+                authorities
+        );
+
+        // 6. Authentication 객체 반환
         return new UsernamePasswordAuthenticationToken(principal, "", authorities);
     }
 
