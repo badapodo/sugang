@@ -82,7 +82,7 @@ public class EnrollmentService {
     }
 
     private void validateTimeConflict(Long studentId, Long courseId) {
-        List<badapodo.sugang.domain.CourseTime> newCourseTimes = courseTimeRepository.findByCourseId(courseId);
+        List<badapodo.sugang.domain.CourseTime> newCourseTimes = courseTimeRepository.findAllByCourseId(courseId);
         if (newCourseTimes.isEmpty()) {
             return;
         }

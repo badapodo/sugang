@@ -8,9 +8,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface PrerequisiteRepository extends JpaRepository<Prerequisite, Long> {
 
-    @Query("select pc.id " +
+    //    @Query("select pc.id " +
+//            "from Prerequisite p " +
+//            "join p.preCourse pc " +
+//            "where p.course.id = :courseId " +
+//            "and p.department.id = :departmentId")
+    @Query("select p.preCourse.id " + // pc.id 대신 직접 참조
             "from Prerequisite p " +
-            "join p.preCourse pc " +
             "where p.course.id = :courseId " +
             "and p.department.id = :departmentId")
     List<Long> findPreCourseIdsByCourseIdAndDepartmentId(
