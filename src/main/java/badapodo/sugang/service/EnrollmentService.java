@@ -2,7 +2,8 @@ package badapodo.sugang.service;
 
 import badapodo.sugang.domain.Course;
 import badapodo.sugang.domain.Enrollment;
-import badapodo.sugang.domain.Prerequisite;
+import badapodo.sugang.exception.AlreadyCompletedCourseException;
+import badapodo.sugang.exception.DuplicateEnrollmentException;
 import badapodo.sugang.exception.PrerequisiteNotMetException;
 import badapodo.sugang.repository.CompletedCourseRepository;
 import badapodo.sugang.repository.CourseRepository;
@@ -32,16 +33,31 @@ public class EnrollmentService {
 
     @Transactional
     public void enroll(Long studentId, Long courseId) {
+        validateDuplicateEnrollment(studentId, courseId);
         validatePrerequisite(studentId, courseId);
         validateTimeConflict(studentId, courseId);
 
         Course course = courseRepository.findByIdWithPessimisticLock(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
 
+//        Course course = courseRepository.findByIdWithOptimisticLock(courseId)
+//                .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
         course.enroll();
-        log.info("enroll 성공 신청 후 남은 좌석: " + course.getCurrentCount());
+        log.info("강의 Id: " + courseId + " enroll 성공 신청 후 남은 좌석: " + course.getCurrentCount());
         Enrollment enrollment = Enrollment.create(studentId, courseId);
         enrollmentRepository.save(enrollment);
+    }
+
+    private void validateDuplicateEnrollment(Long studentId, Long courseId) {
+        // 1. 현재 학기에 이미 신청한 과목인지 확인
+        if (enrollmentRepository.existsByStudentIdAndCourseId(studentId, courseId)) {
+            throw new DuplicateEnrollmentException();
+        }
+
+        // 2. 과거에 이미 수강 완료한 과목인지 확인
+        if (completedCourseRepository.existsByStudentIdAndCourseId(studentId, courseId)) {
+            throw new AlreadyCompletedCourseException();
+        }
     }
 
     private void validatePrerequisite(Long studentId, Long courseId) {
@@ -52,8 +68,9 @@ public class EnrollmentService {
         List<Long> requiredIds = prerequisiteRepository.findPreCourseIdsByCourseIdAndDepartmentId(courseId,
                 departmentId);
 
-        if (requiredIds.isEmpty())
+        if (requiredIds.isEmpty()) {
             return;
+        }
 
         Set<Long> completedIds = completedCourseRepository.findCourseIdsByStudentId(studentId);
 
@@ -79,7 +96,8 @@ public class EnrollmentService {
                 .map(Enrollment::getCourseId)
                 .collect(Collectors.toList());
 
-        List<badapodo.sugang.domain.CourseTime> existingCourseTimes = courseTimeRepository.findByCourseIdIn(enrolledCourseIds);
+        List<badapodo.sugang.domain.CourseTime> existingCourseTimes = courseTimeRepository.findByCourseIdIn(
+                enrolledCourseIds);
 
         for (badapodo.sugang.domain.CourseTime newTime : newCourseTimes) {
             for (badapodo.sugang.domain.CourseTime existingTime : existingCourseTimes) {
