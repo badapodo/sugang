@@ -10,4 +10,6 @@ public interface CompletedCourseRepository extends JpaRepository<CompletedCourse
 
     @Query("select c.courseId from CompletedCourse c where c.studentId = :studentId")
     Set<Long> findCourseIdsByStudentId(@Param("studentId") Long studentId);
+
+    boolean existsByStudentIdAndCourseId(Long studentId, Long courseId);
 }

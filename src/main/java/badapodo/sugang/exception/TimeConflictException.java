@@ -1,11 +1,17 @@
 package badapodo.sugang.exception;
 
-public class TimeConflictException extends RuntimeException {
+import static org.springframework.http.HttpStatus.CONFLICT;
+
+public class TimeConflictException extends ApplicationException {
+
+    private static final String MESSAGE = "현재 학기에 이미 신청한 과목입니다.";
+
     public TimeConflictException() {
-        super("수강하려는 강의의 시간이 기존 수강 내역과 겹칩니다.");
+        super(MESSAGE);
     }
 
-    public TimeConflictException(String message) {
-        super(message);
+    @Override
+    public int getStatusCode() {
+        return CONFLICT.value();
     }
 }
