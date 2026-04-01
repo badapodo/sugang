@@ -3,7 +3,7 @@ package badapodo.sugang.controller;
 import badapodo.sugang.controller.request.EnrollmentRequest;
 import badapodo.sugang.domain.Role;
 import badapodo.sugang.security.CustomUserDetails;
-import badapodo.sugang.service.EnrollmentService;
+import badapodo.sugang.facade.EnrollmentFacade;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Collection;
 import java.util.List;
@@ -37,7 +37,7 @@ class EnrollmentControllerTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private EnrollmentService enrollmentService;
+    private EnrollmentFacade enrollmentFacade;
 
     @Test
     @DisplayName("수강신청 정상 동작 테스트")
@@ -61,7 +61,7 @@ class EnrollmentControllerTest {
 
         EnrollmentRequest request = new EnrollmentRequest(10L);
 
-        doNothing().when(enrollmentService).enroll(anyLong(), anyLong());
+        doNothing().when(enrollmentFacade).enroll(anyLong(), anyLong());
 
         // when & then
         mockMvc.perform(post("/api/enrollments")
@@ -70,6 +70,6 @@ class EnrollmentControllerTest {
                 .andExpect(status().isCreated());
 
         // 서비스 계층이 우리가 만든 Mock 유저의 ID(1L)와 강의 ID(10L)로 잘 호출되었는지 검증
-        verify(enrollmentService).enroll(1L, 10L);
+        verify(enrollmentFacade).enroll(1L, 10L);
     }
 }

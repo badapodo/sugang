@@ -1,5 +1,6 @@
 package badapodo.sugang.service;
 
+import badapodo.sugang.aop.DistributedLock;
 import badapodo.sugang.domain.Course;
 import badapodo.sugang.domain.Enrollment;
 import badapodo.sugang.exception.AlreadyCompletedCourseException;
@@ -31,17 +32,18 @@ public class EnrollmentService {
     private final StudentRepository studentRepository;
     private final badapodo.sugang.repository.CourseTimeRepository courseTimeRepository;
 
-    @Transactional
-    public void enroll(Long studentId, Long courseId) {
+    //@Transactional(readOnly = true)
+    public void validate(Long studentId, Long courseId) {
         validateDuplicateEnrollment(studentId, courseId);
         validatePrerequisite(studentId, courseId);
         validateTimeConflict(studentId, courseId);
+    }
 
+    @DistributedLock(key = "#courseId")
+    public void enrollWithLock(Long studentId, Long courseId) {
         Course course = courseRepository.findByIdWithPessimisticLock(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
 
-//        Course course = courseRepository.findByIdWithOptimisticLock(courseId)
-//                .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
         course.enroll();
         log.info("강의 Id: " + courseId + " enroll 성공 신청 후 남은 좌석: " + course.getCurrentCount());
         Enrollment enrollment = Enrollment.create(studentId, courseId);

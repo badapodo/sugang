@@ -2,7 +2,7 @@ package badapodo.sugang.controller;
 
 import badapodo.sugang.controller.request.EnrollmentRequest;
 import badapodo.sugang.security.CustomUserDetails;
-import badapodo.sugang.service.EnrollmentService;
+import badapodo.sugang.facade.EnrollmentFacade;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class EnrollmentController {
 
-    private final EnrollmentService enrollmentService;
+    private final EnrollmentFacade enrollmentFacade;
 
     @PostMapping
     public ResponseEntity<Void> enroll(
@@ -26,7 +26,7 @@ public class EnrollmentController {
             @Valid @RequestBody EnrollmentRequest request) {
 
         Long studentId = userDetails.getMemberId();
-        enrollmentService.enroll(studentId, request.getCourseId());
+        enrollmentFacade.enroll(studentId, request.getCourseId());
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }

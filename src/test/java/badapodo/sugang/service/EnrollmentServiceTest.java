@@ -32,6 +32,9 @@ import java.util.concurrent.Executors;
 class EnrollmentServiceTest {
 
     @Autowired
+    private badapodo.sugang.facade.EnrollmentFacade enrollmentFacade;
+
+    @Autowired
     private EnrollmentService enrollmentService;
 
     @Autowired
@@ -84,7 +87,7 @@ class EnrollmentServiceTest {
         Course saved = courseRepository.save(course);
 
         // when
-        enrollmentService.enroll(student.getId(), saved.getId());
+        enrollmentFacade.enroll(student.getId(), saved.getId());
 
         // then
         Course updatedCourse = courseRepository.findById(saved.getId()).orElseThrow();
@@ -116,10 +119,10 @@ class EnrollmentServiceTest {
         Course saved = courseRepository.save(course);
 
         // 첫 번째 학생 수강신청 성공
-        enrollmentService.enroll(student1.getId(), saved.getId());
+        enrollmentFacade.enroll(student1.getId(), saved.getId());
 
         // when & then (두 번째 학생부터 실패)
-        assertThatThrownBy(() -> enrollmentService.enroll(student2.getId(), saved.getId()))
+        assertThatThrownBy(() -> enrollmentFacade.enroll(student2.getId(), saved.getId()))
                 .isInstanceOf(CapacityExcessException.class);
     }
 
@@ -148,7 +151,7 @@ class EnrollmentServiceTest {
         prerequisiteRepository.save(Prerequisite.create(course, preCourse, csDepartment));
 
         // when & then
-        assertThatThrownBy(() -> enrollmentService.enroll(student.getId(), course.getId()))
+        assertThatThrownBy(() -> enrollmentFacade.enroll(student.getId(), course.getId()))
                 .isInstanceOf(PrerequisiteNotMetException.class);
     }
 
@@ -178,7 +181,7 @@ class EnrollmentServiceTest {
         completedCourseRepository.save(CompletedCourse.create(student.getId(), preCourse.getId()));
 
         // when (새로운 강의 수강신청)
-        enrollmentService.enroll(student.getId(), course.getId());
+        enrollmentFacade.enroll(student.getId(), course.getId());
 
         // then (수강신청 성공하여 등록내역 1건 생성됨, 선수과목은 별도 테이블에 있으므로)
         assertThat(enrollmentRepository.findAll()).hasSize(1);
@@ -211,7 +214,7 @@ class EnrollmentServiceTest {
         prerequisiteRepository.save(Prerequisite.create(course, preCourse, csDepartment));
 
         // when (수학과 학생이 선수과목 없이 바로 target 수강신청)
-        enrollmentService.enroll(student.getId(), course.getId());
+        enrollmentFacade.enroll(student.getId(), course.getId());
 
         // then
         assertThat(enrollmentRepository.findAll()).hasSize(1);
@@ -252,7 +255,7 @@ class EnrollmentServiceTest {
             final long studentId = studentIds.get(i);
             executorService.submit(() -> {
                 try {
-                    enrollmentService.enroll(studentId, courseId);
+                    enrollmentFacade.enroll(studentId, courseId);
                 } catch (Exception e) {
                     // errorCount.getAndIncrement();
                 } finally {
@@ -292,10 +295,10 @@ class EnrollmentServiceTest {
         courseTimeRepository.saveAll(java.util.List.of(time1, time2));
 
         // First enrollment should succeed
-        enrollmentService.enroll(student.getId(), course1.getId());
+        enrollmentFacade.enroll(student.getId(), course1.getId());
 
         // when & then
-        assertThatThrownBy(() -> enrollmentService.enroll(student.getId(), course2.getId()))
+        assertThatThrownBy(() -> enrollmentFacade.enroll(student.getId(), course2.getId()))
                 .isInstanceOf(badapodo.sugang.exception.TimeConflictException.class);
     }
 }
