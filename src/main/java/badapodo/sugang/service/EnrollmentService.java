@@ -18,7 +18,6 @@ import java.time.LocalTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -41,7 +40,7 @@ public class EnrollmentService {
 
     @DistributedLock(key = "#courseId")
     public void enrollWithLock(Long studentId, Long courseId) {
-        Course course = courseRepository.findByIdWithPessimisticLock(courseId)
+        Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
 
         course.enroll();

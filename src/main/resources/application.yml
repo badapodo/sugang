@@ -8,6 +8,10 @@ spring:
     username: user
     password: password
     driver-class-name: org.postgresql.Driver
+    hikari:
+      connectionTimeout: 8000
+      maximumPoolSize: 30
+
 
   data:
     redis:
