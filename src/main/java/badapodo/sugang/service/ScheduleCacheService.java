@@ -5,16 +5,19 @@ import badapodo.sugang.repository.CourseTimeRepository;
 import badapodo.sugang.repository.EnrollmentRepository;
 import badapodo.sugang.util.ScheduleBitmaskUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBatch;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
-import org.redisson.client.codec.ByteArrayCodec;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ScheduleCacheService {
 
     private final RedissonClient redissonClient;
@@ -24,6 +27,24 @@ public class ScheduleCacheService {
 
     private static final String COURSE_KEY_PREFIX = "course:schedule:";
     private static final String STUDENT_KEY_PREFIX = "student:schedule:";
+
+    /**
+     * 전체 강의 시간표 프리워밍
+     */
+    public void preWarmCourseCache() {
+        log.info("Starting Course Schedule Cache Pre-warming...");
+        List<badapodo.sugang.domain.CourseTime> allTimes = courseTimeRepository.findAll();
+        Map<Long, List<badapodo.sugang.domain.CourseTime>> groupedTimes = allTimes.stream()
+                .collect(Collectors.groupingBy(ct -> ct.getCourse().getId()));
+
+        RBatch batch = redissonClient.createBatch();
+        groupedTimes.forEach((courseId, times) -> {
+            List<Integer> bitIndices = ScheduleBitmaskUtil.getBitIndices(times);
+            batch.getBucket(COURSE_KEY_PREFIX + courseId).setAsync(bitIndices);
+        });
+        batch.execute();
+        log.info("Successfully pre-warmed cache for {} courses.", groupedTimes.size());
+    }
 
     /**
      * 강의 비트마스크(인덱스 리스트) 조회 (캐시-어사이드)

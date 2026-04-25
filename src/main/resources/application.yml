@@ -1,7 +1,7 @@
 spring:
   threads:
     virtual:
-      enabled: true  # ?? ??? ???
+      enabled: true
 
   datasource:
     url: jdbc:postgresql://localhost:5432/enrollment
@@ -12,7 +12,6 @@ spring:
       connectionTimeout: 8000
       maximumPoolSize: 30
 
-
   data:
     redis:
       host: localhost
@@ -21,29 +20,11 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: create
+#      ddl-auto: create
 
-
-
-#    show-sql: true      # 하이버네이트가 실행하는 SQL을 콘솔에 출력합니다.
-#    properties:
-#      hibernate:
-#        format_sql: true # 출력되는 SQL을 보기 좋게 정렬해 줍니다.
-#        # 데이터베이스 방언 설정 (스프링 부트가 보통 자동 인식하지만, 명시해두면 좋습니다)
-#        dialect: org.hibernate.dialect.PostgreSQLDialect
-
-  # PostgreSQL ?? (?? ???)
-#  datasource:
-#    url: jdbc:postgresql://localhost:5432/sugang
-#    username: user
-#    password: password
-#    driver-class-name: org.postgresql.Driver
-#
-#  # Redis ?? (?? ???)
-#  data:
-#    redis:
-#      host: localhost
-#      port: 6379
+sugang:
+  prewarm:
+    enabled: true
 
 jwt:
   secret: V2hha2F0YWthX3doYWthcGFwYV90ZXN0X3NlY3JldF9rZXlfdGhhdF9tdXN0X2JlX2F0X2xlYXN0XzMyX2J5dGVzX2xvbmc=

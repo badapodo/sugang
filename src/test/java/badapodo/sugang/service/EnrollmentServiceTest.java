@@ -3,6 +3,7 @@ package badapodo.sugang.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import badapodo.sugang.config.RedisTestContainerConfig;
 import badapodo.sugang.domain.CompletedCourse;
 import badapodo.sugang.domain.Course;
 import badapodo.sugang.domain.Prerequisite;
@@ -21,15 +22,17 @@ import badapodo.sugang.repository.MemberRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-
+import org.springframework.test.context.ActiveProfiles;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @SpringBootTest
-class EnrollmentServiceTest {
+@ActiveProfiles("test")
+class EnrollmentServiceTest extends RedisTestContainerConfig {
 
     @Autowired
     private badapodo.sugang.facade.EnrollmentFacade enrollmentFacade;
@@ -61,12 +64,19 @@ class EnrollmentServiceTest {
     @Autowired
     private CourseTimeRepository courseTimeRepository;
 
+    @Autowired
+    private RedissonClient redissonClient;
+
     @AfterEach
     void tearDown() {
         enrollmentRepository.deleteAllInBatch();
         courseTimeRepository.deleteAllInBatch();
         prerequisiteRepository.deleteAllInBatch();
+        studentRepository.deleteAllInBatch();
+        memberRepository.deleteAllInBatch();
         courseRepository.deleteAllInBatch();
+        departmentRepository.deleteAllInBatch();
+        redissonClient.getKeys().flushall();
     }
 
     @Test
