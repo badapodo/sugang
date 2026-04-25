@@ -30,23 +30,39 @@ public class EnrollmentService {
     private final CompletedCourseRepository completedCourseRepository;
     private final StudentRepository studentRepository;
     private final badapodo.sugang.repository.CourseTimeRepository courseTimeRepository;
+    private final ScheduleCacheService scheduleCacheService;
 
-    //@Transactional(readOnly = true)
     public void validate(Long studentId, Long courseId) {
         validateDuplicateEnrollment(studentId, courseId);
         validatePrerequisite(studentId, courseId);
-        validateTimeConflict(studentId, courseId);
+        
+        // Redis 비트인덱스를 통한 시간 선점 및 검증
+        java.util.List<Integer> bitIndices = scheduleCacheService.getCourseBitIndices(courseId);
+        boolean isOccupied = scheduleCacheService.checkAndOccupy(studentId, bitIndices);
+        
+        if (!isOccupied) {
+            throw new badapodo.sugang.exception.TimeConflictException();
+        }
     }
+
 
     @DistributedLock(key = "#courseId")
     public void enrollWithLock(Long studentId, Long courseId) {
-        Course course = courseRepository.findById(courseId)
-                .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다.")); // todo: 익셉션 처리
+        try {
+            Course course = courseRepository.findById(courseId)
+                    .orElseThrow(() -> new IllegalArgumentException("강의를 찾을 수 없습니다."));
 
-        course.enroll();
-        log.info("강의 Id: " + courseId + " enroll 성공 신청 후 남은 좌석: " + course.getCurrentCount());
-        Enrollment enrollment = Enrollment.create(studentId, courseId);
-        enrollmentRepository.save(enrollment);
+            course.enroll();
+            log.info("강의 Id: " + courseId + " enroll 성공 신청 후 남은 좌석: " + course.getCurrentCount());
+            Enrollment enrollment = Enrollment.create(studentId, courseId);
+            enrollmentRepository.save(enrollment);
+        } catch (Exception e) {
+            // DB 저장 실패 시 Redis 비트마스크 복구
+            log.error("수강 신청 DB 저장 실패로 인한 Redis 비트마스크 롤백 수행. 학생: {}, 강의: {}", studentId, courseId);
+            java.util.List<Integer> bitIndices = scheduleCacheService.getCourseBitIndices(courseId);
+            scheduleCacheService.rollback(studentId, bitIndices);
+            throw e;
+        }
     }
 
     private void validateDuplicateEnrollment(Long studentId, Long courseId) {
@@ -82,37 +98,5 @@ public class EnrollmentService {
         }
     }
 
-    private void validateTimeConflict(Long studentId, Long courseId) {
-        List<badapodo.sugang.domain.CourseTime> newCourseTimes = courseTimeRepository.findAllByCourseId(courseId);
-        if (newCourseTimes.isEmpty()) {
-            return;
-        }
-
-        List<Enrollment> enrollments = enrollmentRepository.findByStudentId(studentId);
-        if (enrollments.isEmpty()) {
-            return;
-        }
-
-        List<Long> enrolledCourseIds = enrollments.stream()
-                .map(Enrollment::getCourseId)
-                .collect(Collectors.toList());
-
-        List<badapodo.sugang.domain.CourseTime> existingCourseTimes = courseTimeRepository.findByCourseIdIn(
-                enrolledCourseIds);
-
-        for (badapodo.sugang.domain.CourseTime newTime : newCourseTimes) {
-            for (badapodo.sugang.domain.CourseTime existingTime : existingCourseTimes) {
-                if (newTime.getDayOfWeek() == existingTime.getDayOfWeek()) {
-                    if (isTimeOverlapping(newTime.getStartTime(), newTime.getEndTime(),
-                            existingTime.getStartTime(), existingTime.getEndTime())) {
-                        throw new badapodo.sugang.exception.TimeConflictException();
-                    }
-                }
-            }
-        }
-    }
-
-    private boolean isTimeOverlapping(LocalTime start1, LocalTime end1, LocalTime start2, LocalTime end2) {
-        return start1.isBefore(end2) && start2.isBefore(end1);
-    }
+    // Removed manual validateTimeConflict in favor of bitmasking
 }
