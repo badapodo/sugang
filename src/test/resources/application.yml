@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        format_sql: true
+        show_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+jwt:
+  secret: YmFkYXBvZG8tc3VnYW5nLWp3dC1zZWNyZXQta2V5LXZhbHVlLXRlc3Q=
+  access-token-validity-in-seconds: 1800
+  refresh-token-validity-in-seconds: 604800

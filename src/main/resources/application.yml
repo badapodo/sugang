@@ -1,0 +1,32 @@
+spring:
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/enrollment
+    username: user
+    password: password
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connectionTimeout: 8000
+      maximumPoolSize: 30
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  jpa:
+    open-in-view: false
+    hibernate:
+#      ddl-auto: create
+
+sugang:
+  prewarm:
+    enabled: true
+
+jwt:
+  secret: V2hha2F0YWthX3doYWthcGFwYV90ZXN0X3NlY3JldF9rZXlfdGhhdF9tdXN0X2JlX2F0X2xlYXN0XzMyX2J5dGVzX2xvbmc=
+  access-token-validity-in-seconds: 1800 # 30 minutes
+  refresh-token-validity-in-seconds: 604800 # 7 days
